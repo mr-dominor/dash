@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -17,6 +19,34 @@ const stagger = {
 
 export default function AppUI() {
   const router = useRouter();
+
+  // ✅ SESSION CHECK
+  useEffect(() => {
+    const checkSession = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        router.push("/login");
+      }
+    };
+
+    checkSession();
+
+    // ✅ LISTEN FOR AUTH CHANGES (logout etc.)
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (!session) {
+          router.push("/login");
+        }
+      }
+    );
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, [router]);
 
   const handleLoginButton = () => {
     router.push("/login");
@@ -115,23 +145,21 @@ export default function AppUI() {
         whileInView="show"
         className="grid md:grid-cols-3 gap-8 px-6 pb-28 max-w-6xl mx-auto"
       >
-        {[
-          "Track Performance",
-          "Win Monthly",
-          "Give Back",
-        ].map((item, i) => (
-          <motion.div
-            key={i}
-            variants={fadeUp}
-            whileHover={{ y: -8 }}
-            className="p-6 bg-white/5 border border-white/10 rounded-2xl"
-          >
-            <h3 className="text-xl font-semibold">{item}</h3>
-            <p className="text-zinc-400 mt-2">
-              Clean and modern experience.
-            </p>
-          </motion.div>
-        ))}
+        {["Track Performance", "Win Monthly", "Give Back"].map(
+          (item, i) => (
+            <motion.div
+              key={i}
+              variants={fadeUp}
+              whileHover={{ y: -8 }}
+              className="p-6 bg-white/5 border border-white/10 rounded-2xl"
+            >
+              <h3 className="text-xl font-semibold">{item}</h3>
+              <p className="text-zinc-400 mt-2">
+                Clean and modern experience.
+              </p>
+            </motion.div>
+          )
+        )}
       </motion.section>
 
       {/* DASHBOARD */}
@@ -143,7 +171,9 @@ export default function AppUI() {
             <motion.div key={i} whileHover={{ scale: 1.05 }}>
               <Card className="bg-white/5 border-white/10 backdrop-blur-xl">
                 <CardContent className="p-6">
-                  <p className="text-sm text-zinc-400">{item.title}</p>
+                  <p className="text-sm text-zinc-400">
+                    {item.title}
+                  </p>
                   <h3 className="text-2xl font-semibold mt-2">
                     {item.value}
                   </h3>
@@ -189,9 +219,7 @@ export default function AppUI() {
             <motion.div key={i} whileHover={{ scale: 1.05 }}>
               <Card className="bg-white/5 border-white/10 backdrop-blur-xl">
                 <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold">
-                    {c.name}
-                  </h3>
+                  <h3 className="text-lg font-semibold">{c.name}</h3>
                   <p className="text-sm text-zinc-400 mt-1">
                     {c.desc}
                   </p>
@@ -216,9 +244,7 @@ export default function AppUI() {
             <p className="text-zinc-400">
               Next Draw: 30th April
             </p>
-            <h3 className="text-4xl font-bold mt-2">
-              ₹50,000
-            </h3>
+            <h3 className="text-4xl font-bold mt-2">₹50,000</h3>
             <p className="text-sm text-zinc-500 mt-2">
               Jackpot rolling from last month
             </p>
